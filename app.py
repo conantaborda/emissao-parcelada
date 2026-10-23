@@ -28,7 +28,7 @@ st.markdown(
 )
 
 # Nada é gravado em arquivo/banco/log: os dados vivem só no st.session_state de cada sessão.
-CHAVES = ["cia", "bandeira", "cartao", "cvv", "tarifa", "taxa", "pax", "autorizacao"]
+CHAVES = ["cia", "bandeira", "cartao", "validade", "tarifa", "taxa", "pax", "autorizacao"]
 K = {k: f"w_{k}" for k in CHAVES + ["parcelas", "total", "vparcela", "residual"]}
 RESETA_NONE = ("cia", "bandeira", "pax")
 
@@ -91,7 +91,7 @@ with esq:
     with b: campo("bandeira", "Bandeira do cartão", "select", list(BANDEIRAS))
     a, b = st.columns(2)
     with a: campo("cartao", "Número do cartão", placeholder="15 (Amex) ou 16 dígitos", max_chars=19)
-    with b: campo("cvv", "Código de segurança", placeholder="3 dígitos (Amex: 4)", max_chars=4)
+    with b: campo("validade", "Data de validade", placeholder="MMAA (4 dígitos)", max_chars=4)
     a, b = st.columns(2)
     with a: campo("tarifa", "Tarifa (por passageiro)", placeholder="0,00")
     with b: campo("taxa", "Taxa (por passageiro)", placeholder="0,00")

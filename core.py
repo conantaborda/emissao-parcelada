@@ -6,13 +6,13 @@ from typing import Optional
 
 # Companhia -> (código IATA usado no comando, parcelas pré-definidas sem juros)
 CIAS = {"TAP": ("TP", 10), "AZUL": ("AD", 10), "LATAM": ("JJ", 4)}
-# Bandeira -> (código SABRE, dígitos do cartão, dígitos do código de segurança)
-BANDEIRAS = {"Mastercard": ("CA", 16, 3), "Visa": ("VI", 16, 3), "Amex": ("AX", 15, 4)}
+# Bandeira -> (código SABRE, dígitos do cartão)
+BANDEIRAS = {"Mastercard": ("CA", 16), "Visa": ("VI", 16), "Amex": ("AX", 15)}
 PASSAGEIROS = [str(i) for i in range(1, 10)]
 LINK_FINANCIAMENTOS = "https://www.elitravel.com.br/financiamentos.php"
 
 OK = "OK"
-CAMPOS_ETAPA1 = ["cia", "bandeira", "cartao", "cvv", "tarifa", "taxa", "pax"]
+CAMPOS_ETAPA1 = ["cia", "bandeira", "cartao", "validade", "tarifa", "taxa", "pax"]
 CAMPOS_ETAPA2 = ["autorizacao"]
 
 
@@ -63,16 +63,16 @@ def valida_cartao(v, bandeira=None):
     return OK if len(n) == qt else f"Deve ter {qt} dígitos ({len(n)} informados)"
 
 
-def valida_cvv(v, bandeira=None):
+def valida_validade(v):
+    """Data de validade no formato MMAA (4 dígitos, mês de 01 a 12)."""
     n = _s(v)
     if not n:
-        return "Insira o código de segurança"
+        return "Insira a validade (MMAA)"
     if not n.isdigit():
         return "Somente números"
-    if bandeira not in BANDEIRAS:
-        return "Selecione a bandeira"
-    qt = BANDEIRAS[bandeira][2]
-    return OK if len(n) == qt else f"Deve ter {qt} dígitos"
+    if len(n) != 4:
+        return "Deve ter 4 dígitos (MMAA)"
+    return OK if 1 <= int(n[:2]) <= 12 else "Mês inválido (01 a 12)"
 
 
 def _valida_dinheiro(v, nome):
@@ -105,7 +105,7 @@ def validar(d: dict) -> dict:
         "cia": valida_cia(d.get("cia")),
         "bandeira": valida_bandeira(b),
         "cartao": valida_cartao(d.get("cartao"), b),
-        "cvv": valida_cvv(d.get("cvv"), b),
+        "validade": valida_validade(d.get("validade")),
         "tarifa": valida_tarifa(d.get("tarifa")),
         "taxa": valida_taxa(d.get("taxa")),
         "pax": valida_pax(d.get("pax")),
@@ -157,12 +157,12 @@ def fmt_br(x: Decimal) -> str:
 
 # ---------- comandos ----------
 def comando_autorizacao(d: dict) -> str:
-    """Etapa 1: CK*<bandeira><cartão>/<cvv>/BRL<total>/<cia>"""
+    """Etapa 1: CK*<bandeira><cartão>/<validade MMAA>/BRL<total>/<cia>"""
     if not etapa1_ok(d):
         return ""
     c = calcular(d)
     cod_cia, cod_band = CIAS[d["cia"]][0], BANDEIRAS[d["bandeira"]][0]
-    return f"CK*{cod_band}{digitos(d['cartao'])}/{_s(d['cvv'])}/BRL{fmt2(c['total'])}/{cod_cia}"
+    return f"CK*{cod_band}{digitos(d['cartao'])}/{_s(d['validade'])}/BRL{fmt2(c['total'])}/{cod_cia}"
 
 
 def comando_emissao(d: dict) -> str:
@@ -173,5 +173,5 @@ def comando_emissao(d: dict) -> str:
     cod_cia, cod_band = CIAS[d["cia"]][0], BANDEIRAS[d["bandeira"]][0]
     n = f"{c['n']:02d}"
     centavos = int(_arred(c["parcela"] * 100, 0))
-    return (f"W¥PQ1¥A{cod_cia}¥KP0¥FMP{cod_band}{digitos(d['cartao'])}/{_s(d['cvv'])}"
+    return (f"W¥PQ1¥A{cod_cia}¥KP0¥FMP{cod_band}{digitos(d['cartao'])}/{_s(d['validade'])}"
             f"*Z{_s(d['autorizacao'])}*MSPL{n}X{cod_cia}{n}X{centavos}//{fmt2(c['residual'])}")
